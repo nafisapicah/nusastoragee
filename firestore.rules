@@ -1,0 +1,282 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core security primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'nafisarahayu5@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    // Entity validation blueprints
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'uid', 'email', 'displayName', 'role', 'storageQuotaBytes',
+          'preferredStorageEngine', 'workspaceInitialized', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'photoURL', 'role', 'storageQuotaBytes',
+          'preferredStorageEngine', 'workspaceInitialized', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        isStr(data.email, 3, 256) &&
+        isStr(data.displayName, 1, 128) &&
+        (!('photoURL' in data) || isStr(data.photoURL, 0, 512)) &&
+        data.role in ['admin', 'member'] &&
+        data.storageQuotaBytes is number &&
+        data.storageQuotaBytes >= 1048576 &&
+        data.storageQuotaBytes <= 1099511627776 &&
+        data.preferredStorageEngine in ['backend-object-storage', 'firebase-storage'] &&
+        data.workspaceInitialized is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidBucket(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'description', 'ownerId', 'folderCount',
+          'fileCount', 'storageUsedBytes', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'name', 'description', 'ownerId', 'folderCount',
+          'fileCount', 'storageUsedBytes', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.name is string &&
+        data.name.size() >= 3 &&
+        data.name.size() <= 64 &&
+        data.name.matches('^[a-z0-9][a-z0-9\\-]{1,62}[a-z0-9]$') &&
+        isStr(data.description, 0, 300) &&
+        isValidId(data.ownerId) &&
+        data.folderCount is number && data.folderCount >= 0 &&
+        data.fileCount is number && data.fileCount >= 0 &&
+        data.storageUsedBytes is number && data.storageUsedBytes >= 0 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidFolder(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'bucketId', 'bucketName', 'parentFolderId',
+          'ownerId', 'fileCount', 'storageUsedBytes', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'name', 'bucketId', 'bucketName', 'parentFolderId',
+          'ownerId', 'fileCount', 'storageUsedBytes', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.name is string &&
+        data.name.size() >= 1 &&
+        data.name.size() <= 100 &&
+        data.name.matches('^[a-zA-Z0-9_\\- ]+$') &&
+        isValidId(data.bucketId) &&
+        isStr(data.bucketName, 3, 64) &&
+        isStr(data.parentFolderId, 0, 128) &&
+        isValidId(data.ownerId) &&
+        data.fileCount is number && data.fileCount >= 0 &&
+        data.storageUsedBytes is number && data.storageUsedBytes >= 0 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStoredFile(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'format', 'mimeType', 'sizeBytes',
+          'bucketId', 'bucketName', 'folderId', 'folderName',
+          'storageKey', 'storageProvider', 'downloadUrl',
+          'ownerId', 'uploadedByEmail', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'name', 'format', 'mimeType', 'sizeBytes',
+          'bucketId', 'bucketName', 'folderId', 'folderName',
+          'storageKey', 'storageProvider', 'downloadUrl',
+          'ownerId', 'uploadedByEmail', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isStr(data.name, 1, 200) &&
+        data.format in ['PDF', 'DOCX', 'XLSX', 'JPG'] &&
+        isStr(data.mimeType, 3, 128) &&
+        data.sizeBytes is number && data.sizeBytes > 0 && data.sizeBytes <= 52428800 &&
+        isValidId(data.bucketId) &&
+        isStr(data.bucketName, 3, 64) &&
+        isValidId(data.folderId) &&
+        isStr(data.folderName, 1, 100) &&
+        isStr(data.storageKey, 1, 512) &&
+        data.storageProvider in ['backend-object-storage', 'firebase-storage'] &&
+        isStr(data.downloadUrl, 1, 1024) &&
+        isValidId(data.ownerId) &&
+        isStr(data.uploadedByEmail, 3, 256) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidActivity(data) {
+      return data.keys().hasAll([
+          'id', 'action', 'targetName', 'details', 'bucketName',
+          'folderName', 'ownerId', 'actorEmail', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'action', 'targetName', 'details', 'bucketName',
+          'folderName', 'ownerId', 'actorEmail', 'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.action in [
+          'file_uploaded', 'file_deleted', 'folder_created', 'folder_renamed',
+          'folder_deleted', 'bucket_created', 'bucket_renamed', 'bucket_deleted',
+          'workspace_initialized'
+        ] &&
+        isStr(data.targetName, 1, 200) &&
+        isStr(data.details, 1, 300) &&
+        isStr(data.bucketName, 0, 64) &&
+        isStr(data.folderName, 0, 100) &&
+        isValidId(data.ownerId) &&
+        isStr(data.actorEmail, 3, 256) &&
+        data.createdAt is timestamp;
+    }
+
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && isVerifiedUser() && request.auth.uid == adminUid;
+      allow list, write: if false;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == userId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (incoming().role == 'member' || isAdmin());
+      allow update: if isValidId(userId) &&
+        (isOwner(userId) || isAdmin()) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            incoming().role == existing().role &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'photoURL', 'preferredStorageEngine', 'workspaceInitialized', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    match /buckets/{bucketId} {
+      allow get: if isValidId(bucketId) && isVerifiedUser();
+      allow list: if isVerifiedUser();
+      allow create: if isValidId(bucketId) &&
+        isAdmin() &&
+        isValidBucket(incoming()) &&
+        incoming().id == bucketId &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(bucketId) &&
+        isAdmin() &&
+        isValidBucket(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(bucketId) && isAdmin();
+    }
+
+    match /folders/{folderId} {
+      allow get: if isValidId(folderId) && isVerifiedUser();
+      allow list: if isVerifiedUser();
+      allow create: if isValidId(folderId) &&
+        isAdmin() &&
+        isValidFolder(incoming()) &&
+        incoming().id == folderId &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        get(/databases/$(database)/documents/buckets/$(incoming().bucketId)).data.ownerId is string;
+      allow update: if isValidId(folderId) &&
+        isAdmin() &&
+        isValidFolder(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().bucketId == existing().bucketId &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(folderId) && isAdmin();
+    }
+
+    match /files/{fileId} {
+      allow get: if isValidId(fileId) && isVerifiedUser();
+      allow list: if isVerifiedUser();
+      allow create: if isValidId(fileId) &&
+        isAdmin() &&
+        isValidStoredFile(incoming()) &&
+        incoming().id == fileId &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        get(/databases/$(database)/documents/buckets/$(incoming().bucketId)).data.id == incoming().bucketId &&
+        get(/databases/$(database)/documents/folders/$(incoming().folderId)).data.bucketId == incoming().bucketId;
+      allow update: if isValidId(fileId) &&
+        isAdmin() &&
+        isValidStoredFile(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(fileId) && isAdmin();
+    }
+
+    match /activities/{activityId} {
+      allow get: if isValidId(activityId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(activityId) &&
+        isAdmin() &&
+        isValidActivity(incoming()) &&
+        incoming().id == activityId &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(activityId) && isAdmin();
+    }
+  }
+}

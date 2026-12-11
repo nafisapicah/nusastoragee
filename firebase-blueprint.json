@@ -1,0 +1,370 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Administrator or user workspace profile and quota settings.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 256
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "member"]
+        },
+        "storageQuotaBytes": {
+          "type": "number"
+        },
+        "preferredStorageEngine": {
+          "type": "string",
+          "enum": ["backend-object-storage", "firebase-storage"]
+        },
+        "workspaceInitialized": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "role",
+        "storageQuotaBytes",
+        "preferredStorageEngine",
+        "workspaceInitialized",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Bucket": {
+      "title": "Bucket",
+      "description": "Cloud storage bucket for categorizing academic documents.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9][a-z0-9\\-]{1,62}[a-z0-9]$"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "folderCount": {
+          "type": "number"
+        },
+        "fileCount": {
+          "type": "number"
+        },
+        "storageUsedBytes": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "ownerId",
+        "folderCount",
+        "fileCount",
+        "storageUsedBytes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Folder": {
+      "title": "Folder",
+      "description": "Folder inside a cloud storage bucket.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[a-zA-Z0-9_\\- ]+$"
+        },
+        "bucketId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "bucketName": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "parentFolderId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fileCount": {
+          "type": "number"
+        },
+        "storageUsedBytes": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "bucketId",
+        "bucketName",
+        "parentFolderId",
+        "ownerId",
+        "fileCount",
+        "storageUsedBytes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StoredFile": {
+      "title": "StoredFile",
+      "description": "Metadata record for an uploaded cloud storage document.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "format": {
+          "type": "string",
+          "enum": ["PDF", "DOCX", "XLSX", "JPG"]
+        },
+        "mimeType": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "sizeBytes": {
+          "type": "number"
+        },
+        "bucketId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "bucketName": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "folderId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "folderName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "storageKey": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "storageProvider": {
+          "type": "string",
+          "enum": ["backend-object-storage", "firebase-storage"]
+        },
+        "downloadUrl": {
+          "type": "string",
+          "maxLength": 1024
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "uploadedByEmail": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "format",
+        "mimeType",
+        "sizeBytes",
+        "bucketId",
+        "bucketName",
+        "folderId",
+        "folderName",
+        "storageKey",
+        "storageProvider",
+        "downloadUrl",
+        "ownerId",
+        "uploadedByEmail",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Activity": {
+      "title": "Activity",
+      "description": "Audit log entry for bucket, folder, and file operations.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "file_uploaded",
+            "file_deleted",
+            "folder_created",
+            "folder_renamed",
+            "folder_deleted",
+            "bucket_created",
+            "bucket_renamed",
+            "bucket_deleted",
+            "workspace_initialized"
+          ]
+        },
+        "targetName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "details": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "bucketName": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "folderName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actorEmail": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "action",
+        "targetName",
+        "details",
+        "bucketName",
+        "folderName",
+        "ownerId",
+        "actorEmail",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "User workspace profiles and configuration."
+    },
+    "/buckets/{bucketId}": {
+      "schema": {
+        "$ref": "#/entities/Bucket"
+      },
+      "description": "Cloud storage buckets owned by authenticated administrators."
+    },
+    "/folders/{folderId}": {
+      "schema": {
+        "$ref": "#/entities/Folder"
+      },
+      "description": "Folder hierarchy entries linked to parent buckets."
+    },
+    "/files/{fileId}": {
+      "schema": {
+        "$ref": "#/entities/StoredFile"
+      },
+      "description": "Document metadata linked to buckets, folders, and object storage keys."
+    },
+    "/activities/{activityId}": {
+      "schema": {
+        "$ref": "#/entities/Activity"
+      },
+      "description": "Chronological activity log for workspace events."
+    }
+  }
+}

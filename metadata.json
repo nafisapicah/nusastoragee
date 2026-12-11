@@ -1,0 +1,6 @@
+{
+  "name": "NusaStorage",
+  "description": "Smart Cloud Storage Management — Cloud-based academic document management and bucket storage system.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
